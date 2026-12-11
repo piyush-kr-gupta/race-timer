@@ -149,4 +149,77 @@ describe('SettingsView Accountability Section', () => {
     fireEvent.change(nameInput, { target: { value: 'Cooldown Lap' } });
     expect(handleUpdateSettings).toHaveBeenCalledWith({ earnedBufferName: 'Cooldown Lap' });
   });
+
+  it('renders 10 minutes warning threshold preset and toggles it', () => {
+    const handleUpdateSettings = vi.fn();
+
+    render(
+      <SettingsView
+        settings={DEFAULT_SETTINGS}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSeedData={vi.fn().mockResolvedValue({ added: 0, updated: 0 })}
+        onRefreshData={vi.fn()}
+        onShowToast={vi.fn()}
+      />
+    );
+
+    const tenMinCheckbox = screen.getByLabelText('10 minutes') as HTMLInputElement;
+    expect(tenMinCheckbox.checked).toBe(false);
+
+    fireEvent.click(tenMinCheckbox);
+    expect(handleUpdateSettings).toHaveBeenCalledWith({
+      warningThresholds: [600, 300, 120, 60, 30],
+    });
+  });
+
+  it('adds, displays, and removes custom ending warning thresholds', () => {
+    const handleUpdateSettings = vi.fn();
+
+    const { rerender } = render(
+      <SettingsView
+        settings={DEFAULT_SETTINGS}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSeedData={vi.fn().mockResolvedValue({ added: 0, updated: 0 })}
+        onRefreshData={vi.fn()}
+        onShowToast={vi.fn()}
+      />
+    );
+
+    const customInput = screen.getByLabelText('Custom warning threshold');
+    const addButton = screen.getByRole('button', { name: /add custom/i });
+
+    // Empty submit shows validation error
+    fireEvent.click(addButton);
+    expect(screen.getByText(/enter a duration/i)).toBeInTheDocument();
+    expect(handleUpdateSettings).not.toHaveBeenCalled();
+
+    // Add 15m (900s)
+    fireEvent.change(customInput, { target: { value: '15m' } });
+    fireEvent.click(addButton);
+    expect(handleUpdateSettings).toHaveBeenCalledWith({
+      warningThresholds: [900, 300, 120, 60, 30],
+    });
+
+    // Re-render with custom thresholds present (900s and 45s) and verify removal
+    rerender(
+      <SettingsView
+        settings={{
+          ...DEFAULT_SETTINGS,
+          warningThresholds: [900, 300, 120, 60, 45, 30],
+        }}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSeedData={vi.fn().mockResolvedValue({ added: 0, updated: 0 })}
+        onRefreshData={vi.fn()}
+        onShowToast={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('15m')).toBeInTheDocument();
+    expect(screen.getByText('45s')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 15m threshold' }));
+    expect(handleUpdateSettings).toHaveBeenLastCalledWith({
+      warningThresholds: [300, 120, 60, 45, 30],
+    });
+  });
 });

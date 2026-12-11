@@ -19,10 +19,21 @@ import {
   ShieldAlert,
   Flame,
   Activity,
+  Plus,
+  X,
 } from 'lucide-react';
 import { DEFAULT_PLEDGE_MESSAGE } from '../../services/storage/seedData';
 import { formatCutoffTimeDisplay, getLocalDateKey } from '../../utils/dateUtils';
 import { calculateDaysPassed, addDaysToDateKey } from '../../utils/habitAnalytics';
+import { parseDurationToSeconds, formatDurationHuman } from '../../utils/duration';
+
+const PRESET_WARNING_THRESHOLDS = [
+  { label: '10 minutes', sec: 600 },
+  { label: '5 minutes', sec: 300 },
+  { label: '2 minutes', sec: 120 },
+  { label: '1 minute', sec: 60 },
+  { label: '30 seconds', sec: 30 },
+];
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -45,6 +56,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [confirmClearApologies, setConfirmClearApologies] = useState(false);
   const [testingAudio, setTestingAudio] = useState(false);
   const [testingSpeech, setTestingSpeech] = useState(false);
+  const [customThresholdInput, setCustomThresholdInput] = useState('');
+  const [customThresholdError, setCustomThresholdError] = useState<string | null>(null);
 
   const handleTestAudio = () => {
     setTestingAudio(true);
@@ -92,6 +105,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const updated = Array.from(current).sort((a, b) => b - a);
     onUpdateSettings({ warningThresholds: updated });
   };
+
+  const handleAddCustomThreshold = () => {
+    const trimmed = customThresholdInput.trim();
+    if (!trimmed) {
+      setCustomThresholdError('Enter a duration (e.g. 15m, 45s, or 3:30).');
+      return;
+    }
+
+    const parsedSeconds = parseDurationToSeconds(trimmed);
+    if (parsedSeconds <= 0) {
+      setCustomThresholdError('Enter a valid duration greater than 0 seconds (e.g. 15m, 45s, 3:30).');
+      return;
+    }
+
+    const current = new Set(settings.warningThresholds);
+    current.add(parsedSeconds);
+    const updated = Array.from(current).sort((a, b) => b - a);
+    onUpdateSettings({ warningThresholds: updated });
+    setCustomThresholdInput('');
+    setCustomThresholdError(null);
+  };
+
+  const presetThresholdSet = new Set(PRESET_WARNING_THRESHOLDS.map((p) => p.sec));
+  const customThresholds = [...settings.warningThresholds]
+    .filter((sec) => !presetThresholdSet.has(sec))
+    .sort((a, b) => b - a);
 
   const handleConfirmResetSeed = async () => {
     const { added, updated } = await onResetSeedData();
@@ -326,18 +365,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Warning Thresholds */}
-          <div className="pt-2 border-t border-slate-800/80 space-y-2">
+          <div className="pt-2 border-t border-slate-800/80 space-y-3">
             <div>
               <span className="text-sm font-semibold text-slate-200 block">Ending Warning Thresholds</span>
               <span className="text-xs text-slate-400">Trigger gentle audio/visual warnings at:</span>
             </div>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              {[
-                { label: '5 minutes', sec: 300 },
-                { label: '2 minutes', sec: 120 },
-                { label: '1 minute', sec: 60 },
-                { label: '30 seconds', sec: 30 },
-              ].map(({ label, sec }) => (
+              {PRESET_WARNING_THRESHOLDS.map(({ label, sec }) => (
                 <label
                   key={sec}
                   className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800"
@@ -351,6 +385,58 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span>{label}</span>
                 </label>
               ))}
+
+              {customThresholds.map((sec) => (
+                <span
+                  key={sec}
+                  className="inline-flex items-center gap-1.5 text-xs text-orange-300 bg-orange-500/10 px-3 py-1.5 rounded-xl border border-orange-500/30 font-medium"
+                >
+                  <span>{formatDurationHuman(sec)}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleThreshold(sec)}
+                    aria-label={`Remove ${formatDurationHuman(sec)} threshold`}
+                    className="text-orange-400 hover:text-orange-200 transition cursor-pointer"
+                    title="Remove custom threshold"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            {/* Add Custom Threshold */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={customThresholdInput}
+                  onChange={(e) => {
+                    setCustomThresholdInput(e.target.value);
+                    if (customThresholdError) setCustomThresholdError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCustomThreshold();
+                    }
+                  }}
+                  placeholder="Custom (e.g. 15m, 45s, 3:30)"
+                  aria-label="Custom warning threshold"
+                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 w-48 min-h-[34px]"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCustomThreshold}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer min-h-[34px]"
+                >
+                  <Plus className="w-3.5 h-3.5 text-orange-400" />
+                  <span>Add Custom</span>
+                </button>
+              </div>
+              {customThresholdError && (
+                <p className="text-[11px] text-rose-400">{customThresholdError}</p>
+              )}
             </div>
           </div>
 
