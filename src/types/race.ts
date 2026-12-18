@@ -40,6 +40,7 @@ export interface RaceTemplate {
   isSample?: boolean;
   manualDoneDate?: string; // Local date 'YYYY-MM-DD' when explicitly marked as done for today
   manualActiveDate?: string; // Local date 'YYYY-MM-DD' when explicitly restored to active for today
+  plannedStartTime?: string; // Optional 'HH:MM' 24-hour schedule start time for editor estimates
   settings?: {
     autoAdvance?: boolean;
     allowOvertime?: boolean;
@@ -147,6 +148,9 @@ export interface AppSettings {
   // Earned Buffer (End-of-race accumulator task)
   earnedBufferEnabled: boolean;
   earnedBufferName: string;
+  // Task Sequence Time Estimates in Race Editor
+  taskSequenceEstimateEnabled: boolean;
+  defaultPlannedStartTime?: string; // Optional 'HH:MM' (empty/undefined means use current time)
 }
 
 export interface ApologyEntry {

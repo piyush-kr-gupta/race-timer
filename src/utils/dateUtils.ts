@@ -1,4 +1,4 @@
-import { RaceTemplate, RaceRun } from '../types/race';
+import { RaceTemplate, RaceRun, Task } from '../types/race';
 
 /**
  * Returns a local calendar date string key in 'YYYY-MM-DD' format.
@@ -92,4 +92,103 @@ export function formatCutoffTimeDisplay(cutoffTimeStr: string = '21:00'): string
   const displayHour = hour % 12 === 0 ? 12 : hour % 12;
   const displayMinute = minute.toString().padStart(2, '0');
   return `${displayHour}:${displayMinute} ${ampm}`;
+}
+
+/**
+ * Returns local clock time as 24-hour 'HH:MM' for HTML time inputs.
+ */
+export function getCurrentTimeHHMM(date: Date = new Date()): string {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+/**
+ * Given a start 'HH:MM' string and an offset in seconds, computes the projected clock time
+ * and day rollover count (e.g. +1d if crossing midnight).
+ */
+export function formatClockTimeFromOffset(
+  startHHMM: string,
+  offsetSeconds: number
+): { formatted: string; dayOffset: number } {
+  const parts = (startHHMM || '00:00').split(':');
+  const parsedHour = parseInt(parts[0], 10);
+  const parsedMinute = parseInt(parts[1] || '0', 10);
+  const baseHour = isNaN(parsedHour) ? 0 : Math.max(0, Math.min(23, parsedHour));
+  const baseMinute = isNaN(parsedMinute) ? 0 : Math.max(0, Math.min(59, parsedMinute));
+
+  const safeOffset = Math.max(0, Math.floor(offsetSeconds));
+  const totalSeconds = baseHour * 3600 + baseMinute * 60 + safeOffset;
+  const dayOffset = Math.floor(totalSeconds / 86400);
+  const secondsInDay = totalSeconds % 86400;
+
+  const hour24 = Math.floor(secondsInDay / 3600);
+  const minute = Math.floor((secondsInDay % 3600) / 60);
+  const second = secondsInDay % 60;
+
+  const ampm = hour24 >= 12 ? 'PM' : 'AM';
+  const displayHour = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const displayMinute = String(minute).padStart(2, '0');
+  const formatted =
+    second > 0
+      ? `${displayHour}:${displayMinute}:${String(second).padStart(2, '0')} ${ampm}`
+      : `${displayHour}:${displayMinute} ${ampm}`;
+
+  return { formatted, dayOffset };
+}
+
+export interface TaskTimeEstimate {
+  startFormatted: string;
+  endFormatted: string;
+  endDayOffset: number;
+  isSkipped: boolean;
+}
+
+export interface SequenceTimeEstimates {
+  byTaskId: Record<string, TaskTimeEstimate>;
+  raceEndFormatted: string;
+  raceEndDayOffset: number;
+}
+
+/**
+ * Computes sequential start and completion clock times for each task in a sequence.
+ * Disabled tasks do not advance the cumulative timeline.
+ */
+export function computeTaskTimeEstimates(
+  startHHMM: string,
+  tasks: Pick<Task, 'id' | 'durationSeconds' | 'enabled'>[]
+): SequenceTimeEstimates {
+  const byTaskId: Record<string, TaskTimeEstimate> = {};
+  let cumulativeSeconds = 0;
+
+  for (const task of tasks) {
+    if (!task.enabled) {
+      const current = formatClockTimeFromOffset(startHHMM, cumulativeSeconds);
+      byTaskId[task.id] = {
+        startFormatted: current.formatted,
+        endFormatted: current.formatted,
+        endDayOffset: current.dayOffset,
+        isSkipped: true,
+      };
+      continue;
+    }
+
+    const start = formatClockTimeFromOffset(startHHMM, cumulativeSeconds);
+    cumulativeSeconds += Math.max(0, Math.floor(task.durationSeconds || 0));
+    const end = formatClockTimeFromOffset(startHHMM, cumulativeSeconds);
+
+    byTaskId[task.id] = {
+      startFormatted: start.formatted,
+      endFormatted: end.formatted,
+      endDayOffset: end.dayOffset,
+      isSkipped: false,
+    };
+  }
+
+  const raceEnd = formatClockTimeFromOffset(startHHMM, cumulativeSeconds);
+  return {
+    byTaskId,
+    raceEndFormatted: raceEnd.formatted,
+    raceEndDayOffset: raceEnd.dayOffset,
+  };
 }

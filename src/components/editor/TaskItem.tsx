@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Task } from '../../types/race';
 import { DurationInput } from './DurationInput';
+import { TaskTimeEstimate } from '../../utils/dateUtils';
 import {
   GripVertical,
   ChevronUp,
@@ -10,6 +11,7 @@ import {
   FileText,
   Palette,
   Check,
+  Clock,
 } from 'lucide-react';
 
 interface TaskItemProps {
@@ -25,6 +27,7 @@ interface TaskItemProps {
   onDragOver: (e: React.DragEvent, index: number) => void;
   onDrop: (e: React.DragEvent, index: number) => void;
   isDragTarget?: boolean;
+  timeEstimate?: TaskTimeEstimate;
 }
 
 const COLOR_PALETTE = [
@@ -51,6 +54,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({
   onDragOver,
   onDrop,
   isDragTarget,
+  timeEstimate,
 }) => {
   const [showNotes, setShowNotes] = useState(Boolean(task.notes));
   const [showColors, setShowColors] = useState(false);
@@ -119,12 +123,35 @@ export const TaskItem: React.FC<TaskItemProps> = ({
           />
         </div>
 
-        {/* Right: Duration Input, Enable Checkbox & Quick Actions */}
+        {/* Right: Duration Input, Time Estimate, Enable Checkbox & Quick Actions */}
         <div className="flex items-center justify-between sm:justify-end gap-3 pl-8 sm:pl-0">
-          <DurationInput
-            seconds={task.durationSeconds}
-            onChange={(newSec) => onUpdate({ ...task, durationSeconds: newSec })}
-          />
+          <div className="flex flex-col items-center gap-1">
+            <DurationInput
+              seconds={task.durationSeconds}
+              onChange={(newSec) => onUpdate({ ...task, durationSeconds: newSec })}
+            />
+            {timeEstimate && (
+              <div
+                className={`flex items-center gap-1 text-[10px] font-mono tabular-nums ${
+                  timeEstimate.isSkipped ? 'text-slate-500 italic font-sans' : 'text-slate-400'
+                }`}
+                data-testid={`task-estimate-${task.id}`}
+              >
+                {timeEstimate.isSkipped ? (
+                  <span>Skipped (disabled)</span>
+                ) : (
+                  <>
+                    <Clock className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
+                    <span>{timeEstimate.startFormatted} →{' '}</span>
+                    <span className="font-bold text-cyan-300">{timeEstimate.endFormatted}</span>
+                    {timeEstimate.endDayOffset > 0 && (
+                      <span className="text-amber-400 font-bold">(+{timeEstimate.endDayOffset}d)</span>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
 
           <div className="flex items-center gap-1">
             {/* Notes Toggle */}

@@ -76,6 +76,7 @@ describe('HabitTrackerDashboard', () => {
     habitTrackerStartDate: '2026-10-01',
     earnedBufferEnabled: true,
     earnedBufferName: 'Earned Buffer',
+    taskSequenceEstimateEnabled: true,
   };
 
   it('renders habit dashboard header and KPI summary cards', () => {

@@ -222,4 +222,28 @@ describe('SettingsView Accountability Section', () => {
       warningThresholds: [300, 120, 60, 45, 30],
     });
   });
+
+  it('renders Task Sequence Time Estimates settings and allows toggling and setting default start time', () => {
+    const handleUpdateSettings = vi.fn();
+
+    render(
+      <SettingsView
+        settings={DEFAULT_SETTINGS}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSeedData={vi.fn().mockResolvedValue({ added: 0, updated: 0 })}
+        onRefreshData={vi.fn()}
+        onShowToast={vi.fn()}
+      />
+    );
+
+    const toggle = screen.getByLabelText('Enable Task Sequence Time Estimates') as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+
+    fireEvent.click(toggle);
+    expect(handleUpdateSettings).toHaveBeenCalledWith({ taskSequenceEstimateEnabled: false });
+
+    const defaultTimeInput = screen.getByLabelText('Default Editor Start Time');
+    fireEvent.change(defaultTimeInput, { target: { value: '07:30' } });
+    expect(handleUpdateSettings).toHaveBeenCalledWith({ defaultPlannedStartTime: '07:30' });
+  });
 });

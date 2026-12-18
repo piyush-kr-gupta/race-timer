@@ -6,6 +6,9 @@ import {
   isTemplateDoneToday,
   isPastCutoffTime,
   formatCutoffTimeDisplay,
+  getCurrentTimeHHMM,
+  formatClockTimeFromOffset,
+  computeTaskTimeEstimates,
 } from './dateUtils';
 import { RaceTemplate, RaceRun } from '../types/race';
 
@@ -184,6 +187,74 @@ describe('dateUtils', () => {
       expect(formatCutoffTimeDisplay('09:00')).toBe('9:00 AM');
       expect(formatCutoffTimeDisplay('12:00')).toBe('12:00 PM');
       expect(formatCutoffTimeDisplay('00:00')).toBe('12:00 AM');
+    });
+  });
+
+  describe('getCurrentTimeHHMM', () => {
+    it('formats a Date as 24-hour HH:MM', () => {
+      expect(getCurrentTimeHHMM(new Date(2026, 9, 14, 7, 5))).toBe('07:05');
+      expect(getCurrentTimeHHMM(new Date(2026, 9, 14, 21, 30))).toBe('21:30');
+    });
+  });
+
+  describe('formatClockTimeFromOffset', () => {
+    it('adds exact seconds and formats 12h clock times accurately', () => {
+      expect(formatClockTimeFromOffset('07:00', 180)).toEqual({
+        formatted: '7:03 AM',
+        dayOffset: 0,
+      });
+      expect(formatClockTimeFromOffset('11:50', 1200)).toEqual({
+        formatted: '12:10 PM',
+        dayOffset: 0,
+      });
+      // Sub-minute precision shows seconds cleanly
+      expect(formatClockTimeFromOffset('07:00', 45)).toEqual({
+        formatted: '7:00:45 AM',
+        dayOffset: 0,
+      });
+      // Midnight rollover tracks dayOffset
+      expect(formatClockTimeFromOffset('23:50', 1200)).toEqual({
+        formatted: '12:10 AM',
+        dayOffset: 1,
+      });
+    });
+  });
+
+  describe('computeTaskTimeEstimates', () => {
+    it('calculates sequential completion times and skips disabled tasks', () => {
+      const result = computeTaskTimeEstimates('08:00', [
+        { id: 't1', durationSeconds: 300, enabled: true },
+        { id: 't2', durationSeconds: 600, enabled: false },
+        { id: 't3', durationSeconds: 90, enabled: true },
+        { id: 't4', durationSeconds: 30, enabled: true },
+      ]);
+
+      expect(result.byTaskId['t1']).toEqual({
+        startFormatted: '8:00 AM',
+        endFormatted: '8:05 AM',
+        endDayOffset: 0,
+        isSkipped: false,
+      });
+      expect(result.byTaskId['t2']).toEqual({
+        startFormatted: '8:05 AM',
+        endFormatted: '8:05 AM',
+        endDayOffset: 0,
+        isSkipped: true,
+      });
+      expect(result.byTaskId['t3']).toEqual({
+        startFormatted: '8:05 AM',
+        endFormatted: '8:06:30 AM',
+        endDayOffset: 0,
+        isSkipped: false,
+      });
+      expect(result.byTaskId['t4']).toEqual({
+        startFormatted: '8:06:30 AM',
+        endFormatted: '8:07 AM',
+        endDayOffset: 0,
+        isSkipped: false,
+      });
+      expect(result.raceEndFormatted).toBe('8:07 AM');
+      expect(result.raceEndDayOffset).toBe(0);
     });
   });
 });

@@ -282,6 +282,53 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
             </div>
           )}
+
+          {/* Task Sequence Time Estimates */}
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+            <div>
+              <span className="text-sm font-semibold text-slate-200 block">Task Sequence Time Estimates</span>
+              <span className="text-xs text-slate-400">
+                Display a starting time picker and estimated completion times for each task when creating or editing a race
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              aria-label="Enable Task Sequence Time Estimates"
+              checked={settings.taskSequenceEstimateEnabled !== false}
+              onChange={(e) => onUpdateSettings({ taskSequenceEstimateEnabled: e.target.checked })}
+              className="w-5 h-5 rounded border-slate-700 bg-slate-800 text-orange-500 focus:ring-orange-500 cursor-pointer"
+            />
+          </div>
+
+          {/* Default Race Editor Start Time */}
+          {settings.taskSequenceEstimateEnabled !== false && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+              <div>
+                <span className="text-sm font-semibold text-slate-200 block">Default Editor Start Time</span>
+                <span className="text-xs text-slate-400">
+                  Initial start time for new races (leave blank to use current clock time)
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="time"
+                  aria-label="Default Editor Start Time"
+                  value={settings.defaultPlannedStartTime || ''}
+                  onChange={(e) => onUpdateSettings({ defaultPlannedStartTime: e.target.value })}
+                  className="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-mono text-slate-100 focus:outline-none focus:border-orange-500 cursor-pointer"
+                />
+                {settings.defaultPlannedStartTime && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ defaultPlannedStartTime: '' })}
+                    className="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-xl transition cursor-pointer"
+                  >
+                    Use Current Time
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

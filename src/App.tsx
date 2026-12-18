@@ -362,6 +362,8 @@ export function App() {
           <RaceEditor
             initialTemplate={editingTemplate}
             defaultTaskDuration={settings.defaultTaskDuration}
+            showTimeEstimates={settings.taskSequenceEstimateEnabled !== false}
+            defaultStartTime={settings.defaultPlannedStartTime}
             onSave={handleSaveRace}
             onCancel={() => setActiveView('main')}
             onShowToast={addToast}

@@ -34,6 +34,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   habitTrackerStartDate: '2026-10-01',
   earnedBufferEnabled: true,
   earnedBufferName: 'Earned Buffer',
+  taskSequenceEstimateEnabled: true,
+  defaultPlannedStartTime: '',
 };
 
 export const SEED_TEMPLATES: RaceTemplate[] = [

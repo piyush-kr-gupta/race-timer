@@ -70,6 +70,7 @@ export class ImportService {
             isSample: false, // Imported user templates are not sample
             manualDoneDate: item.manualDoneDate ? String(item.manualDoneDate) : undefined,
             manualActiveDate: item.manualActiveDate ? String(item.manualActiveDate) : undefined,
+            plannedStartTime: item.plannedStartTime ? String(item.plannedStartTime) : undefined,
           });
         } else {
           warnings.push(`Skipped invalid template record at index ${i}.`);
