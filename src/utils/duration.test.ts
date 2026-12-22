@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseDurationToSeconds, formatTime, formatDurationHuman, formatTabTitleTime } from './duration';
+import { parseDurationToSeconds, formatTime, formatDurationHuman, formatDurationSpoken, formatTabTitleTime } from './duration';
 
 describe('parseDurationToSeconds', () => {
   it('parses colon format mm:ss correctly', () => {
@@ -72,6 +72,21 @@ describe('formatDurationHuman', () => {
     expect(formatDurationHuman(5400)).toBe('1h 30m');
     expect(formatDurationHuman(45)).toBe('45s');
     expect(formatDurationHuman(0)).toBe('0m');
+  });
+});
+
+describe('formatDurationSpoken', () => {
+  it('formats singular and plural natural English phrases for TTS', () => {
+    expect(formatDurationSpoken(0)).toBe('');
+    expect(formatDurationSpoken(-10)).toBe('');
+    expect(formatDurationSpoken(1)).toBe('1 second');
+    expect(formatDurationSpoken(30)).toBe('30 seconds');
+    expect(formatDurationSpoken(60)).toBe('1 minute');
+    expect(formatDurationSpoken(300)).toBe('5 minutes');
+    expect(formatDurationSpoken(90)).toBe('1 minute 30 seconds');
+    expect(formatDurationSpoken(3600)).toBe('1 hour');
+    expect(formatDurationSpoken(5400)).toBe('1 hour 30 minutes');
+    expect(formatDurationSpoken(3661)).toBe('1 hour 1 minute 1 second');
   });
 });
 

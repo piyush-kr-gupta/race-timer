@@ -539,18 +539,18 @@ describe('TimerEngine', () => {
   });
 
   describe('Text-to-Speech Task Name Announcement', () => {
-    it('spells out / announces the task name (not race name) when a race starts', () => {
+    it('spells out / announces the task name with duration (not race name) when a race starts', () => {
       const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
 
       engine.initializeRun(mockTemplate);
       engine.start();
 
       expect(speakSpy).toHaveBeenCalledTimes(1);
-      expect(speakSpy).toHaveBeenCalledWith('First Task');
+      expect(speakSpy).toHaveBeenCalledWith('First Task, 10 seconds');
       expect(speakSpy).not.toHaveBeenCalledWith(mockTemplate.name);
     });
 
-    it('announces the next task name when advancing to next task', () => {
+    it('announces the next task name with duration when advancing to next task', () => {
       const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
 
       engine.initializeRun(mockTemplate);
@@ -560,11 +560,11 @@ describe('TimerEngine', () => {
       engine.completeTask(); // advances to task 2
 
       expect(speakSpy).toHaveBeenCalledTimes(1);
-      expect(speakSpy).toHaveBeenCalledWith('Second Task');
+      expect(speakSpy).toHaveBeenCalledWith('Second Task, 20 seconds');
       expect(speakSpy).not.toHaveBeenCalledWith(mockTemplate.name);
     });
 
-    it('announces the task name when restartTask is called', () => {
+    it('announces the task name with duration when restartTask is called', () => {
       const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
 
       engine.initializeRun(mockTemplate);
@@ -574,7 +574,55 @@ describe('TimerEngine', () => {
       engine.restartTask();
 
       expect(speakSpy).toHaveBeenCalledTimes(1);
+      expect(speakSpy).toHaveBeenCalledWith('First Task, 10 seconds');
+    });
+
+    it('announces only the task name when ttsIncludeDuration is false', () => {
+      const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
+
+      engine.updateSettings({
+        ...DEFAULT_SETTINGS,
+        ttsIncludeDuration: false,
+      });
+
+      engine.initializeRun(mockTemplate);
+      engine.start();
+
+      expect(speakSpy).toHaveBeenCalledTimes(1);
       expect(speakSpy).toHaveBeenCalledWith('First Task');
+    });
+
+    it('omits duration when task has 0 seconds allocated', () => {
+      const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
+      const zeroTemplate: RaceTemplate = {
+        ...mockTemplate,
+        tasks: [{ id: 't0', name: 'Zero Task', durationSeconds: 0, order: 0, enabled: true }],
+      };
+
+      engine.initializeRun(zeroTemplate);
+      engine.start();
+
+      expect(speakSpy).toHaveBeenCalledTimes(1);
+      expect(speakSpy).toHaveBeenCalledWith('Zero Task');
+    });
+
+    it('announces dynamic Earned Buffer duration when unlocked', () => {
+      const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
+      const shortTemplate: RaceTemplate = {
+        ...mockTemplate,
+        tasks: [{ id: 't1', name: 'Quick Task', durationSeconds: 180, order: 0, enabled: true }],
+      };
+
+      engine.initializeRun(shortTemplate);
+      engine.start();
+      speakSpy.mockClear();
+
+      // Finish 3m task in 1m -> unlocks 2 minute Earned Buffer
+      vi.advanceTimersByTime(60 * 1000);
+      engine.completeTask();
+
+      expect(speakSpy).toHaveBeenCalledTimes(1);
+      expect(speakSpy).toHaveBeenCalledWith('Earned Buffer, 2 minutes');
     });
 
     it('does not speak when ttsTaskNameEnabled is false in settings', () => {

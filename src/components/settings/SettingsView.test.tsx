@@ -93,6 +93,41 @@ describe('SettingsView Accountability Section', () => {
 
     const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
     fireEvent.click(testVoiceBtn);
+    expect(speakSpy).toHaveBeenCalledWith('Problem Understanding & Questioning, 5 minutes');
+  });
+
+  it('toggles Include Task Duration in Voice Announcement and previews Test Voice accordingly', () => {
+    const handleUpdateSettings = vi.fn();
+    const speakSpy = vi.spyOn(speech, 'speak').mockReturnValue(true);
+
+    const { rerender } = render(
+      <SettingsView
+        settings={DEFAULT_SETTINGS}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSeedData={vi.fn().mockResolvedValue({ added: 0, updated: 0 })}
+        onRefreshData={vi.fn()}
+        onShowToast={vi.fn()}
+      />
+    );
+
+    const durationToggle = screen.getByLabelText('Include Task Duration in Voice Announcement') as HTMLInputElement;
+    expect(durationToggle.checked).toBe(true);
+
+    fireEvent.click(durationToggle);
+    expect(handleUpdateSettings).toHaveBeenCalledWith({ ttsIncludeDuration: false });
+
+    rerender(
+      <SettingsView
+        settings={{ ...DEFAULT_SETTINGS, ttsIncludeDuration: false }}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSeedData={vi.fn().mockResolvedValue({ added: 0, updated: 0 })}
+        onRefreshData={vi.fn()}
+        onShowToast={vi.fn()}
+      />
+    );
+
+    speakSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /test voice/i }));
     expect(speakSpy).toHaveBeenCalledWith('Problem Understanding & Questioning');
   });
 

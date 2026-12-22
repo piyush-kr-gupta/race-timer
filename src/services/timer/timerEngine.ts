@@ -12,6 +12,7 @@ import { audio } from './audioService';
 import { speech } from './speechService';
 import { wakeLock } from './wakeLock';
 import { notifications } from './notificationService';
+import { formatDurationSpoken } from '../../utils/duration';
 
 export interface TimerTickData {
   timerState: TimerState;
@@ -497,9 +498,15 @@ export class TimerEngine {
     if (!this.settings.soundEnabled || this.settings.ttsTaskNameEnabled === false) return;
     const currentRun = this.run?.taskRuns[this.currentTaskIndex];
     const taskName = currentRun?.taskSnapshot?.name;
-    if (taskName) {
-      speech.speak(taskName);
-    }
+    if (!taskName) return;
+
+    const spokenDuration =
+      this.settings.ttsIncludeDuration !== false && currentRun.allocatedSeconds > 0
+        ? formatDurationSpoken(currentRun.allocatedSeconds)
+        : '';
+
+    const announcement = spokenDuration ? `${taskName}, ${spokenDuration}` : taskName;
+    speech.speak(announcement);
   }
 
   private findNextEnabledTaskIndex(fromIndex: number): number {

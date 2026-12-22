@@ -144,6 +144,36 @@ export function formatDurationHuman(totalSeconds: number): string {
 }
 
 /**
+ * Formats seconds into natural spoken English for Text-to-Speech.
+ * Examples:
+ * - 300  -> "5 minutes"
+ * - 60   -> "1 minute"
+ * - 90   -> "1 minute 30 seconds"
+ * - 30   -> "30 seconds"
+ * - 1    -> "1 second"
+ * - 3600 -> "1 hour"
+ * - 5400 -> "1 hour 30 minutes"
+ * - 0    -> ""
+ */
+export function formatDurationSpoken(totalSeconds: number): string {
+  const absSeconds = Math.max(0, Math.floor(totalSeconds));
+  if (absSeconds === 0) return '';
+
+  const hours = Math.floor(absSeconds / 3600);
+  const minutes = Math.floor((absSeconds % 3600) / 60);
+  const seconds = absSeconds % 60;
+
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  const parts: string[] = [];
+
+  if (hours > 0) parts.push(plural(hours, 'hour'));
+  if (minutes > 0) parts.push(plural(minutes, 'minute'));
+  if (seconds > 0) parts.push(plural(seconds, 'second'));
+
+  return parts.join(' ');
+}
+
+/**
  * Normalizes seconds to valid non-negative integer
  */
 export function sanitizeDuration(seconds: number): number {

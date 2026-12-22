@@ -73,7 +73,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleTestSpeech = () => {
     setTestingSpeech(true);
-    speech.speak('Problem Understanding & Questioning');
+    const sample =
+      settings.ttsIncludeDuration !== false
+        ? 'Problem Understanding & Questioning, 5 minutes'
+        : 'Problem Understanding & Questioning';
+    speech.speak(sample);
     setTimeout(() => {
       setTestingSpeech(false);
     }, 1500);
@@ -410,6 +414,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
             </div>
           </div>
+
+          {/* Include Task Duration in Voice Announcement */}
+          {settings.soundEnabled && settings.ttsTaskNameEnabled !== false && (
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+              <div>
+                <span className="text-sm font-semibold text-slate-200 block">
+                  Include Task Duration in Voice Announcement
+                </span>
+                <span className="text-xs text-slate-400">
+                  Append the task&apos;s allocated time at the end (e.g., &quot;Hydrate, 3 minutes&quot;)
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                aria-label="Include Task Duration in Voice Announcement"
+                checked={settings.ttsIncludeDuration !== false}
+                onChange={(e) => onUpdateSettings({ ttsIncludeDuration: e.target.checked })}
+                className="w-5 h-5 rounded border-slate-700 bg-slate-800 text-orange-500 focus:ring-orange-500 cursor-pointer"
+              />
+            </div>
+          )}
 
           {/* Warning Thresholds */}
           <div className="pt-2 border-t border-slate-800/80 space-y-3">

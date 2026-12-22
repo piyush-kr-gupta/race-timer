@@ -57,6 +57,7 @@ describe('HabitTrackerDashboard', () => {
     warningSoundEnabled: true,
     completionSoundEnabled: true,
     ttsTaskNameEnabled: true,
+    ttsIncludeDuration: true,
     browserNotificationsEnabled: false,
     warningThresholds: [60],
     countdownWarningThreshold: 10,
